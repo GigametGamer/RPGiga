@@ -186,6 +186,7 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         meta.setDisplayName("§d§l✦ Ovo: "+boss.title+" ✦");
         meta.setLore(List.of("§8━━━━━━━━━━━━━━━━━━","§7Um selo arcano que aprisiona", "§7a essência de um chefe lendário."," ","§eClique com o botão direito", "§epara invocar este chefe.","§cAtenção: o ovo será consumido!","§8━━━━━━━━━━━━━━━━━━"));
         meta.getPersistentDataContainer().set(eggKey,PersistentDataType.STRING,boss.id);
+        meta.setItemModel(new NamespacedKey(this,"egg/"+boss.id));
         meta.addEnchant(Enchantment.UNBREAKING,1,true);
         meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         egg.setItemMeta(meta);
@@ -443,6 +444,7 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         meta.setDisplayName("§d"+b.relicName);
         meta.setLore(List.of("§7Relíquia de "+b.title,"§7Classe: "+b.target.display,"§eUse /rpg evoluir para evoluir."));
         meta.getPersistentDataContainer().set(relicKey,PersistentDataType.STRING,b.id);
+        meta.setItemModel(new NamespacedKey(this,"relic/"+b.id));
         meta.addEnchant(Enchantment.UNBREAKING,1,true); it.setItemMeta(meta); return it;
     }
     private void evolve(Player p) {
