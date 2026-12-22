@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "rpgiga:block/pedestal_topo",
+  "bottom": "rpgiga:block/pedestal_topo",
+  "side": "rpgiga:block/pedestal_lado"
+ }
+}

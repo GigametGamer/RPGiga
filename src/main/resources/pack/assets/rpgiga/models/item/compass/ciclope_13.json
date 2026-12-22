@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "rpgiga:item/compass/ciclope_13"
+ }
+}

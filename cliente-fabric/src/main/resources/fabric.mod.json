@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "rpgiga-criativo",
+  "version": "1.0.0",
+  "name": "RPGiga Criativo",
+  "description": "Aba do inventário criativo com os itens do servidor RPGiga.",
+  "authors": ["GigametGamer"],
+  "environment": "client",
+  "icon": "assets/rpgiga/textures/item/egg/dragao.png",
+  "entrypoints": {
+    "client": ["io.github.gigametgamer.rpgiga.cliente.RPGigaCriativo"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~26.3",
+    "fabric-api": "*"
+  }
+}

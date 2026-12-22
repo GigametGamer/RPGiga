@@ -1,0 +1,95 @@
+{
+ "providers": [
+  {
+   "type": "space",
+   "advances": {
+    "\uf801": -1,
+    "\uf802": 1,
+    "\uf810": 10,
+    "\uf811": -91,
+    "\uf820": -8
+   }
+  },
+  {
+   "type": "bitmap",
+   "file": "rpgiga:font/mana_vazia.png",
+   "ascent": -16,
+   "height": 9,
+   "chars": [
+    "\ue000"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpgiga:font/mana_meia.png",
+   "ascent": -16,
+   "height": 9,
+   "chars": [
+    "\ue001"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpgiga:font/mana_cheia.png",
+   "ascent": -16,
+   "height": 9,
+   "chars": [
+    "\ue002"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpgiga:font/mana_vazia.png",
+   "ascent": -6,
+   "height": 9,
+   "chars": [
+    "\ue003"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpgiga:font/mana_meia.png",
+   "ascent": -6,
+   "height": 9,
+   "chars": [
+    "\ue004"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpgiga:font/mana_cheia.png",
+   "ascent": -6,
+   "height": 9,
+   "chars": [
+    "\ue005"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpgiga:font/mana_vazia.png",
+   "ascent": 4,
+   "height": 9,
+   "chars": [
+    "\ue006"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpgiga:font/mana_meia.png",
+   "ascent": 4,
+   "height": 9,
+   "chars": [
+    "\ue007"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "rpgiga:font/mana_cheia.png",
+   "ascent": 4,
+   "height": 9,
+   "chars": [
+    "\ue008"
+   ]
+  }
+ ]
+}

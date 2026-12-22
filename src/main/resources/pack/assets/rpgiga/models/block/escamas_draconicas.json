@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "rpgiga:block/escamas_draconicas"
+ }
+}

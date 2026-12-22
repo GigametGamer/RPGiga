@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "rpgiga:block/altar_topo",
+  "bottom": "rpgiga:block/pedra_runica",
+  "side": "rpgiga:block/altar_lado"
+ }
+}

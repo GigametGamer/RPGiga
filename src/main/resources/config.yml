@@ -1,0 +1,49 @@
+# Quantos chefes de cada tipo podem existir ao mesmo tempo.
+max-chefes-por-tipo: 1
+
+# Remove os blocos da arena quando o chefe morre.
+arena-temporaria: true
+
+# Usa os modelos do ModelEngine nos chefes (precisa do plugin e dos .bbmodel).
+modelos-3d: true
+
+# Usa as texturas do RPGiga nos ovos, relíquias e armas lendárias.
+# Elas vão junto no resource pack; quem recusar o pack vê cubos roxo e preto.
+modelos-de-itens: true
+
+# Tamanho do Dragão Ancião em 3D (0.5 a 3). Vale para os próximos invocados e após reiniciar.
+tamanho-do-dragao: 1.5
+
+# Mostra a barra de mana em cima da fome (quem recusar o pack vê a mana em texto).
+barra-de-mana: true
+
+# Os chefes ficam pelo menos a esta distância do spawn. O mínimo aceito é 300.
+# Só vale para regiões ainda não sorteadas (plugins/RPGiga/regioes.yml).
+distancia-minima-dos-chefes: 300
+
+# Criaturas do RPGiga aparecem pelo mundo, no lugar de parte dos mobs comuns.
+criaturas-novas: true
+
+# Biomas do RPGiga em áreas ainda não exploradas. O que já existe não muda.
+biomas-novos: true
+
+# Coloca as habilidades da classe na barra de itens (botão direito usa, sem abrir o menu).
+habilidade-na-barra: true
+
+# true = habilidades de classe também atingem outros jogadores (PvP). false = só criaturas.
+habilidades-ferem-jogadores: false
+
+# Chance (0 a 100) de um chefe derrubar uma das suas duas armas lendárias.
+chance-de-arma: 50
+
+# Envia aos jogadores o resource pack (chefes do ModelEngine + itens do RPGiga).
+resource-pack:
+  ativo: true
+  # Porta TCP usada para o download. Precisa estar acessível aos jogadores.
+  porta: 8163
+  # Endereço completo do download, ex.: "http://meu-endereco.com:12345/rpgiga.zip"
+  # Vazio = usa o mesmo endereço que o jogador digitou para entrar + a porta acima.
+  # Preencha se usa um túnel (playit.gg, ngrok...), pois a porta pública é outra.
+  url-publica: ""
+  # true = quem recusar o pack é desconectado.
+  obrigatorio: false

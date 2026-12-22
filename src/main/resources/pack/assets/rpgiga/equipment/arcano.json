@@ -1,0 +1,14 @@
+{
+ "layers": {
+  "humanoid": [
+   {
+    "texture": "rpgiga:arcano"
+   }
+  ],
+  "humanoid_leggings": [
+   {
+    "texture": "rpgiga:arcano"
+   }
+  ]
+ }
+}

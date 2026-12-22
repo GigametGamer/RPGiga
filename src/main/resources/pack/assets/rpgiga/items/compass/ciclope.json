@@ -1,0 +1,485 @@
+{
+ "model": {
+  "type": "minecraft:condition",
+  "property": "minecraft:has_component",
+  "component": "minecraft:lodestone_tracker",
+  "on_true": {
+   "type": "minecraft:range_dispatch",
+   "property": "minecraft:compass",
+   "target": "lodestone",
+   "scale": 32,
+   "entries": [
+    {
+     "threshold": 0,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_00"
+     }
+    },
+    {
+     "threshold": 0.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_01"
+     }
+    },
+    {
+     "threshold": 1.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_02"
+     }
+    },
+    {
+     "threshold": 2.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_03"
+     }
+    },
+    {
+     "threshold": 3.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_04"
+     }
+    },
+    {
+     "threshold": 4.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_05"
+     }
+    },
+    {
+     "threshold": 5.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_06"
+     }
+    },
+    {
+     "threshold": 6.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_07"
+     }
+    },
+    {
+     "threshold": 7.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_08"
+     }
+    },
+    {
+     "threshold": 8.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_09"
+     }
+    },
+    {
+     "threshold": 9.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_10"
+     }
+    },
+    {
+     "threshold": 10.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_11"
+     }
+    },
+    {
+     "threshold": 11.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_12"
+     }
+    },
+    {
+     "threshold": 12.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_13"
+     }
+    },
+    {
+     "threshold": 13.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_14"
+     }
+    },
+    {
+     "threshold": 14.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_15"
+     }
+    },
+    {
+     "threshold": 15.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_16"
+     }
+    },
+    {
+     "threshold": 16.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_17"
+     }
+    },
+    {
+     "threshold": 17.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_18"
+     }
+    },
+    {
+     "threshold": 18.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_19"
+     }
+    },
+    {
+     "threshold": 19.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_20"
+     }
+    },
+    {
+     "threshold": 20.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_21"
+     }
+    },
+    {
+     "threshold": 21.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_22"
+     }
+    },
+    {
+     "threshold": 22.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_23"
+     }
+    },
+    {
+     "threshold": 23.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_24"
+     }
+    },
+    {
+     "threshold": 24.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_25"
+     }
+    },
+    {
+     "threshold": 25.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_26"
+     }
+    },
+    {
+     "threshold": 26.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_27"
+     }
+    },
+    {
+     "threshold": 27.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_28"
+     }
+    },
+    {
+     "threshold": 28.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_29"
+     }
+    },
+    {
+     "threshold": 29.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_30"
+     }
+    },
+    {
+     "threshold": 30.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_31"
+     }
+    },
+    {
+     "threshold": 31.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_00"
+     }
+    }
+   ]
+  },
+  "on_false": {
+   "type": "minecraft:range_dispatch",
+   "property": "minecraft:compass",
+   "target": "none",
+   "scale": 32,
+   "entries": [
+    {
+     "threshold": 0,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_00"
+     }
+    },
+    {
+     "threshold": 0.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_01"
+     }
+    },
+    {
+     "threshold": 1.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_02"
+     }
+    },
+    {
+     "threshold": 2.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_03"
+     }
+    },
+    {
+     "threshold": 3.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_04"
+     }
+    },
+    {
+     "threshold": 4.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_05"
+     }
+    },
+    {
+     "threshold": 5.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_06"
+     }
+    },
+    {
+     "threshold": 6.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_07"
+     }
+    },
+    {
+     "threshold": 7.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_08"
+     }
+    },
+    {
+     "threshold": 8.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_09"
+     }
+    },
+    {
+     "threshold": 9.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_10"
+     }
+    },
+    {
+     "threshold": 10.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_11"
+     }
+    },
+    {
+     "threshold": 11.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_12"
+     }
+    },
+    {
+     "threshold": 12.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_13"
+     }
+    },
+    {
+     "threshold": 13.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_14"
+     }
+    },
+    {
+     "threshold": 14.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_15"
+     }
+    },
+    {
+     "threshold": 15.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_16"
+     }
+    },
+    {
+     "threshold": 16.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_17"
+     }
+    },
+    {
+     "threshold": 17.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_18"
+     }
+    },
+    {
+     "threshold": 18.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_19"
+     }
+    },
+    {
+     "threshold": 19.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_20"
+     }
+    },
+    {
+     "threshold": 20.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_21"
+     }
+    },
+    {
+     "threshold": 21.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_22"
+     }
+    },
+    {
+     "threshold": 22.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_23"
+     }
+    },
+    {
+     "threshold": 23.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_24"
+     }
+    },
+    {
+     "threshold": 24.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_25"
+     }
+    },
+    {
+     "threshold": 25.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_26"
+     }
+    },
+    {
+     "threshold": 26.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_27"
+     }
+    },
+    {
+     "threshold": 27.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_28"
+     }
+    },
+    {
+     "threshold": 28.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_29"
+     }
+    },
+    {
+     "threshold": 29.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_30"
+     }
+    },
+    {
+     "threshold": 30.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_31"
+     }
+    },
+    {
+     "threshold": 31.5,
+     "model": {
+      "type": "minecraft:model",
+      "model": "rpgiga:item/compass/ciclope_00"
+     }
+    }
+   ]
+  }
+ }
+}
