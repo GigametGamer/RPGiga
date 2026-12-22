@@ -557,6 +557,7 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
 
     @EventHandler public void onJoin(PlayerJoinEvent e) {
         Player p=e.getPlayer();
+        for(BossType boss:BossType.values()) p.discoverRecipe(new NamespacedKey(this,"ovo_"+boss.id));
         PlayerData d=getData(p);
         if(d.type==null){
             Bukkit.getScheduler().runTask(this,()->{
