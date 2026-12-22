@@ -464,27 +464,64 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
 
     private void bossSpecialAttack(LivingEntity boss,Player target,BossType type) {
         Location center=boss.getLocation();
+        World world=center.getWorld();
         switch(type) {
             case DRAGAO -> {
-                center.getWorld().spawnParticle(Particle.FLAME,center.clone().add(0,1,0),55,1.2,0.8,1.2,0.04);
-                for(Entity entity:boss.getNearbyEntities(4,3,4)) if(entity instanceof Player victim){victim.damage(5,boss);victim.setFireTicks(50);}
+                world.spawnParticle(Particle.DRAGON_BREATH,center.clone().add(0,1,0),85,1.5,1,1.5,0.08);
+                world.playSound(center,Sound.ENTITY_BLAZE_SHOOT,1.5f,0.55f);
+                for(Entity entity:boss.getNearbyEntities(6,4,6)) if(entity instanceof Player victim) {
+                    victim.damage(7,boss); victim.setFireTicks(100);
+                    victim.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS,50,0));
+                }
+                for(int i=0;i<2;i++) {
+                    Location flame=target.getLocation().clone().add((i==0?2:-2),1,0);
+                    world.spawnParticle(Particle.FLAME,flame,35,0.7,0.5,0.7,0.03);
+                    target.damage(2,boss);
+                }
             }
             case CICLOPE -> {
-                center.getWorld().spawnParticle(Particle.EXPLOSION,center,2,1,0.2,1,0);
-                for(Entity entity:boss.getNearbyEntities(5,3,5)) if(entity instanceof Player victim){victim.damage(7,boss);victim.setVelocity(victim.getLocation().toVector().subtract(center.toVector()).normalize().multiply(1.35).setY(0.65));}
+                world.spawnParticle(Particle.EXPLOSION,center,5,1.5,0.3,1.5,0);
+                world.spawnParticle(Particle.BLOCK,center,45,1.8,0.2,1.8,Material.DEEPSLATE.createBlockData());
+                world.playSound(center,Sound.ENTITY_RAVAGER_ROAR,1.6f,0.65f);
+                for(Entity entity:boss.getNearbyEntities(7,4,7)) if(entity instanceof Player victim) {
+                    victim.damage(9,boss);
+                    org.bukkit.util.Vector push=victim.getLocation().toVector().subtract(center.toVector());
+                    if(push.lengthSquared()>0.01) victim.setVelocity(push.normalize().multiply(1.5).setY(0.8));
+                }
             }
             case PIRATA -> {
-                center.getWorld().spawnParticle(Particle.CRIT,center.clone().add(0,1,0),35,0.7,0.7,0.7,0.2);
+                world.spawnParticle(Particle.CRIT,center.clone().add(0,1,0),55,1,0.8,1,0.25);
+                world.playSound(center,Sound.ENTITY_PILLAGER_CELEBRATE,1.2f,0.7f);
                 if(boss instanceof Mob mob) mob.setTarget(target);
+                for(int i=0;i<2;i++) {
+                    Location add=target.getLocation().clone().add(i==0?2:-2,0,2);
+                    world.spawnEntity(add,EntityType.SKELETON);
+                }
+                target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,45,0));
             }
             case DEMONIO -> {
-                center.getWorld().spawnParticle(Particle.SOUL,center.clone().add(0,1,0),45,1,1,1,0.05);
-                for(Entity entity:boss.getNearbyEntities(6,4,6)) if(entity instanceof Player victim) victim.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS,70,0));
+                world.spawnParticle(Particle.SOUL,center.clone().add(0,1,0),70,1.2,1,1.2,0.06);
+                world.spawnParticle(Particle.REVERSE_PORTAL,center,35,1,1,1,0.1);
+                world.playSound(center,Sound.ENTITY_WITHER_AMBIENT,1.1f,0.7f);
+                for(Entity entity:boss.getNearbyEntities(7,4,7)) if(entity instanceof Player victim) {
+                    victim.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS,90,0));
+                    victim.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS,90,1));
+                    victim.damage(5,boss);
+                }
+                if(boss instanceof Mob mob) mob.setTarget(target);
             }
             case FEITICEIRO -> {
-                center.getWorld().spawnParticle(Particle.ENCHANT,center.clone().add(0,1,0),70,1.5,1,1.5,0.8);
-                for(Entity entity:boss.getNearbyEntities(6,4,6)) if(entity instanceof Player victim) victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,60,1));
-                center.getWorld().strikeLightningEffect(target.getLocation());
+                world.spawnParticle(Particle.ENCHANT,center.clone().add(0,1,0),100,1.5,1,1.5,0.8);
+                world.spawnParticle(Particle.WITCH,center,35,1,1,1,0.1);
+                world.playSound(center,Sound.ENTITY_EVOKER_PREPARE_ATTACK,1.3f,0.65f);
+                for(Entity entity:boss.getNearbyEntities(8,5,8)) if(entity instanceof Player victim) {
+                    victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,80,1));
+                    victim.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING,80,0));
+                }
+                world.strikeLightningEffect(target.getLocation());
+                Location fang=target.getLocation().clone();
+                fang.setY(Math.max(world.getMinHeight()+1,fang.getY()));
+                world.spawnEntity(fang,EntityType.EVOKER_FANGS);
             }
         }
     }
@@ -588,8 +625,50 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
             var attack=creature.getAttribute(Attribute.ATTACK_DAMAGE);
             if(attack!=null) attack.setBaseValue(switch(b){case CICLOPE->18;case DEMONIO->14;case PIRATA->9;case FEITICEIRO->8;default->attack.getBaseValue();});
         }
-        if(mob instanceof Pillager pirate) pirate.getEquipment().setItemInMainHand(new ItemStack(Material.CROSSBOW));
-        if(mob instanceof Vindicator demon) demon.getEquipment().setItemInMainHand(new ItemStack(Material.NETHERITE_AXE));
+        EntityEquipment gear=mob.getEquipment();
+        if(gear!=null) {
+            gear.setHelmet(new ItemStack(switch(b) {
+                case DRAGAO -> Material.DRAGON_HEAD;
+                case CICLOPE -> Material.IRON_HELMET;
+                case PIRATA -> Material.GOLDEN_HELMET;
+                case DEMONIO -> Material.WITHER_SKELETON_SKULL;
+                case FEITICEIRO -> Material.CARVED_PUMPKIN;
+            }));
+            gear.setChestplate(new ItemStack(switch(b) {
+                case DRAGAO, DEMONIO -> Material.NETHERITE_CHESTPLATE;
+                case CICLOPE -> Material.IRON_CHESTPLATE;
+                case PIRATA -> Material.CHAINMAIL_CHESTPLATE;
+                case FEITICEIRO -> Material.ENCHANTED_BOOK;
+            }));
+            gear.setLeggings(new ItemStack(switch(b) {
+                case DRAGAO, DEMONIO -> Material.NETHERITE_LEGGINGS;
+                case CICLOPE -> Material.IRON_LEGGINGS;
+                case PIRATA -> Material.LEATHER_LEGGINGS;
+                case FEITICEIRO -> Material.CHAINMAIL_LEGGINGS;
+            }));
+            gear.setBoots(new ItemStack(switch(b) {
+                case DRAGAO, DEMONIO -> Material.NETHERITE_BOOTS;
+                case CICLOPE -> Material.IRON_BOOTS;
+                case PIRATA -> Material.LEATHER_BOOTS;
+                case FEITICEIRO -> Material.CHAINMAIL_BOOTS;
+            }));
+            gear.setItemInMainHand(new ItemStack(switch(b) {
+                case DRAGAO -> Material.BLAZE_ROD;
+                case CICLOPE -> Material.IRON_AXE;
+                case PIRATA -> Material.CROSSBOW;
+                case DEMONIO -> Material.NETHERITE_AXE;
+                case FEITICEIRO -> Material.ENCHANTED_BOOK;
+            }));
+            if(b==BossType.PIRATA) gear.setItemInOffHand(new ItemStack(Material.SHIELD));
+            gear.setDropChance(EquipmentSlot.HAND,0f);
+            gear.setDropChance(EquipmentSlot.OFF_HAND,0f);
+            gear.setDropChance(EquipmentSlot.HEAD,0f);
+            gear.setDropChance(EquipmentSlot.CHEST,0f);
+            gear.setDropChance(EquipmentSlot.LEGS,0f);
+            gear.setDropChance(EquipmentSlot.FEET,0f);
+        }
+        mob.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE,Integer.MAX_VALUE,0,true,false));
+        mob.addPotionEffect(new PotionEffect(PotionEffectType.SPEED,Integer.MAX_VALUE, b==BossType.CICLOPE?0:1,true,false));
         mob.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME,spawn.clone().add(0,1,0),35,0.8,1,0.8,0.03);
         mob.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING,spawn.clone().add(0,1,0),20,0.6,0.8,0.6,0.05);
         BossBar bar=Bukkit.createBossBar("§c"+b.title,BarColor.PURPLE,BarStyle.SEGMENTED_10);
