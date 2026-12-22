@@ -12,6 +12,7 @@ import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.*;
+import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.*;
 import org.bukkit.persistence.PersistentDataType;
@@ -614,6 +615,100 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         Bukkit.getScheduler().runTask(this,()->{
             if(!mob.isValid() || mob.isDead()) getLogger().warning("Boss "+b.id+" foi removido logo após a invocação.");
         });
+    }
+
+
+    /*
+     * World generation: each newly generated chunk gets a deterministic roll.
+     * The structures are kept inside their own chunk and only replace natural
+     * terrain in the footprint, never overwrite player-built blocks (because
+     * the event only runs for brand-new chunks).
+     */
+    @EventHandler public void onNewChunk(ChunkLoadEvent event) {
+        if (!event.isNewChunk()) return;
+        World world=event.getWorld();
+        if (world.getEnvironment()!=World.Environment.NORMAL) return;
+        int cx=event.getChunk().getX(), cz=event.getChunk().getZ();
+        long seed=world.getSeed() ^ ((long)cx*341873128712L) ^ ((long)cz*132897987541L);
+        Random random=new Random(seed);
+        // About one landmark per 180 newly generated chunks.
+        if(random.nextInt(180)!=0) return;
+        BossType boss=BossType.values()[random.nextInt(BossType.values().length)];
+        Bukkit.getScheduler().runTask(this,()->generateWorldSanctuary(world,cx,cz,boss));
+    }
+
+    private void generateWorldSanctuary(World world,int chunkX,int chunkZ,BossType boss) {
+        int x=chunkX*16+8, z=chunkZ*16+8;
+        int y=world.getHighestBlockYAt(x,z);
+        if(y<=world.getMinHeight()+2 || y>=world.getMaxHeight()-12) return;
+        Material ground=world.getBlockAt(x,y-1,z).getType();
+        if(ground==Material.WATER || ground==Material.LAVA || ground==Material.MAGMA_BLOCK) return;
+        // Reject steep or aquatic footprints.
+        int min=y,max=y;
+        for(int dx=-6;dx<=6;dx+=6) for(int dz=-6;dz<=6;dz+=6) {
+            int h=world.getHighestBlockYAt(x+dx,z+dz);
+            min=Math.min(min,h); max=Math.max(max,h);
+            Material top=world.getBlockAt(x+dx,h-1,z+dz).getType();
+            if(top==Material.WATER || top==Material.LAVA) return;
+        }
+        if(max-min>3) return;
+        Location center=new Location(world,x+0.5,y,z+0.5);
+        buildGeneratedSanctuary(center,boss);
+        getLogger().info("Santuário RPGiga gerado: "+boss.id+" em "+world.getName()+" "+x+","+y+","+z);
+    }
+
+    private void buildGeneratedSanctuary(Location center,BossType boss) {
+        World w=center.getWorld(); if(w==null) return;
+        Material floor,wall,trim,light;
+        switch(boss) {
+            case DRAGAO -> {floor=Material.BLACKSTONE; wall=Material.POLISHED_BLACKSTONE_BRICKS; trim=Material.MAGMA_BLOCK; light=Material.SHROOMLIGHT;}
+            case CICLOPE -> {floor=Material.COBBLED_DEEPSLATE; wall=Material.DEEPSLATE_BRICKS; trim=Material.IRON_BLOCK; light=Material.LANTERN;}
+            case PIRATA -> {floor=Material.SPRUCE_PLANKS; wall=Material.DARK_OAK_PLANKS; trim=Material.CUT_COPPER; light=Material.SOUL_LANTERN;}
+            case DEMONIO -> {floor=Material.SOUL_SOIL; wall=Material.NETHER_BRICKS; trim=Material.CRYING_OBSIDIAN; light=Material.SOUL_LANTERN;}
+            default -> {floor=Material.PURPUR_BLOCK; wall=Material.END_STONE_BRICKS; trim=Material.AMETHYST_BLOCK; light=Material.END_ROD;}
+        }
+        int bx=center.getBlockX(), by=center.getBlockY(), bz=center.getBlockZ();
+        // 13x13 sanctuary floor, with a contrasting ritual pattern.
+        for(int dx=-6;dx<=6;dx++) for(int dz=-6;dz<=6;dz++) {
+            int ax=Math.abs(dx), az=Math.abs(dz);
+            Material m=(ax==az || ax+az==6)?trim:floor;
+            w.getBlockAt(bx+dx,by-1,bz+dz).setType(m,false);
+        }
+        // Ruined perimeter walls and four tall corner towers.
+        for(int dx=-6;dx<=6;dx++) for(int dz=-6;dz<=6;dz++) {
+            if(Math.abs(dx)!=6 && Math.abs(dz)!=6) continue;
+            int height=((dx*dx+dz*dz)%3==0)?4:2;
+            for(int h=0;h<height;h++) {
+                if((dx+dz+h)%4==0) continue;
+                w.getBlockAt(bx+dx,by+h,bz+dz).setType(wall,false);
+            }
+        }
+        int[][] towers={{-5,-5},{-5,5},{5,-5},{5,5}};
+        for(int[] t:towers) {
+            for(int h=0;h<5;h++) w.getBlockAt(bx+t[0],by+h,bz+t[1]).setType(h==4?trim:wall,false);
+            w.getBlockAt(bx+t[0],by+5,bz+t[1]).setType(light,false);
+        }
+        // Entrance arch on the south side.
+        for(int dx=-2;dx<=2;dx++) {
+            w.getBlockAt(bx+dx,by,bz+6).setType(wall,false);
+            w.getBlockAt(bx+dx,by+4,bz+6).setType(trim,false);
+        }
+        for(int h=1;h<=3;h++) {
+            w.getBlockAt(bx-2,by+h,bz+6).setType(wall,false);
+            w.getBlockAt(bx+2,by+h,bz+6).setType(wall,false);
+        }
+        // Raised altar and a loot chest containing the matching summoning egg.
+        for(int dx=-2;dx<=2;dx++) for(int dz=-2;dz<=2;dz++)
+            w.getBlockAt(bx+dx,by,bz+dz).setType(trim,false);
+        w.getBlockAt(bx,by+1,bz).setType(Material.CHISELED_STONE_BRICKS,false);
+        w.getBlockAt(bx,by+2,bz).setType(light,false);
+        w.getBlockAt(bx+3,by,bz).setType(Material.CHEST,false);
+        BlockState state=w.getBlockAt(bx+3,by,bz).getState();
+        if(state instanceof org.bukkit.block.Chest chest) {
+            chest.getBlockInventory().addItem(createBossEgg(boss));
+            chest.update(true,false);
+        }
+        w.spawnParticle(Particle.END_ROD,center.clone().add(0,2,0),24,2,0.4,2,0.02);
     }
 
     @EventHandler public void onJoin(PlayerJoinEvent e) {
