@@ -155,7 +155,15 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
             if(!p.hasPermission("rpgiga.admin")){p.sendMessage("§cSem permissao.");return;}
             if(args.length<3){p.sendMessage("§cUse /rpg boss summon <id>");return;}
             BossType b=BossType.parse(args[2]); if(b==null){p.sendMessage("§cChefe invalido.");return;}
-            spawnBoss(playerBossSpawn(p),b);
+            try {
+                spawnBoss(playerBossSpawn(p),b);
+                p.sendMessage("§a[ RPGiga ] §fComando de invocação executado para §e"+b.title+"§f.");
+            } catch (Throwable ex) {
+                p.sendMessage("§c[ RPGiga ] Falha ao invocar "+b.title+": "+ex.getClass().getSimpleName());
+                p.sendMessage("§7Confira o console do servidor para ver o erro completo.");
+                getLogger().severe("Falha ao invocar o boss "+b.id+" para "+p.getName()+": "+ex.getMessage());
+                ex.printStackTrace();
+            }
         } else if(args[1].equalsIgnoreCase("compass")) {
             if(args.length<3){p.sendMessage("§cUse /rpg boss compass <id>");return;}
             BossType b=BossType.parse(args[2]); Location loc=b==null?null:bossLocations.get(b.id);
@@ -366,24 +374,45 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
     }
 
     private Location playerBossSpawn(Player p){
-        Location base=p.getLocation().clone().add(p.getLocation().getDirection().normalize().multiply(4));
-        World world=base.getWorld();
-        if(world==null)return p.getLocation().clone();
-        int x=base.getBlockX(),z=base.getBlockZ();
-        Location ground=world.getHighestBlockAt(x,z).getLocation().add(0.5,1,0.5);
-        if(ground.getY()<base.getY()-3 || ground.getY()>base.getY()+8) ground=base;
-        ground.setYaw(p.getLocation().getYaw()+180);
-        return ground;
+        Location eye=p.getLocation().clone();
+        org.bukkit.util.Vector direction=eye.getDirection().setY(0);
+        if(direction.lengthSquared()<0.001) direction=new org.bukkit.util.Vector(0,0,1);
+        direction.normalize();
+        Location candidate=eye.clone().add(direction.multiply(3));
+        World world=candidate.getWorld();
+        if(world==null) throw new IllegalStateException("Mundo do jogador não encontrado.");
+        candidate.setX(Math.floor(candidate.getX())+0.5);
+        candidate.setZ(Math.floor(candidate.getZ())+0.5);
+        candidate.setY(Math.max(world.getMinHeight()+2,Math.min(world.getMaxHeight()-3,eye.getY())));
+        for(int offset=0;offset<=6;offset++){
+            Location test=candidate.clone().add(0,offset,0);
+            if(test.getBlock().isPassable() && test.clone().add(0,1,0).getBlock().isPassable()){
+                test.setYaw(p.getLocation().getYaw()+180);
+                test.setPitch(0);
+                return test;
+            }
+        }
+        Location fallback=eye.clone().add(0,1,0);
+        fallback.setPitch(0);
+        return fallback;
     }
+    private void pMessageToNearby(World world,Location loc,String message){
+        for(Player viewer:world.getPlayers()) if(viewer.getLocation().distanceSquared(loc)<48*48) viewer.sendMessage(message);
+    }
+
     private void spawnBoss(Location at,BossType b) {
         if(at==null || at.getWorld()==null) throw new IllegalStateException("Local de invocação inválido.");
         World world=at.getWorld();
         Location spawn=at.clone();
         world.getChunkAt(spawn).load();
-        Entity spawned=world.spawnEntity(spawn,b.entity,CreatureSpawnEvent.SpawnReason.CUSTOM);
+        Entity spawned=world.spawnEntity(spawn,b.entity);
+        if(spawned==null || !spawned.isValid()){
+            if(spawned!=null) spawned.remove();
+            throw new IllegalStateException("O servidor recusou a criação da entidade "+b.entity+".");
+        }
         if(!(spawned instanceof LivingEntity mob)){
             spawned.remove();
-            throw new IllegalStateException("O tipo de entidade deste chefe não é uma criatura viva.");
+            throw new IllegalStateException("A entidade "+b.entity+" não é uma criatura viva.");
         }
         mob.setCustomName("§c§l☠ "+b.title+" ☠"); mob.setCustomNameVisible(true);
         double hp=switch(b){case DRAGAO->260;case CICLOPE->320;case PIRATA->220;case DEMONIO->240;case FEITICEIRO->210;};
@@ -412,6 +441,11 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         bossLocations.put(b.id,spawn.clone());
         for(Player nearby:world.getPlayers()) if(nearby.getLocation().distanceSquared(spawn)<50*50) bar.addPlayer(nearby);
         Bukkit.broadcastMessage("§6§lRPGiga §c☠ "+b.title+" §efoi invocado em §f"+world.getName()+" "+spawn.getBlockX()+", "+spawn.getBlockY()+", "+spawn.getBlockZ()+"§e!");
+        pMessageToNearby(world,spawn,"§aBoss criado: §e"+b.title+" §7("+spawn.getBlockX()+", "+spawn.getBlockY()+", "+spawn.getBlockZ()+")");
+        getLogger().info("Boss "+b.id+" criado como "+mob.getType()+" UUID="+mob.getUniqueId()+" em "+world.getName()+" "+spawn.getBlockX()+","+spawn.getBlockY()+","+spawn.getBlockZ());
+        Bukkit.getScheduler().runTask(this,()->{
+            if(!mob.isValid() || mob.isDead()) getLogger().warning("Boss "+b.id+" foi removido logo após a invocação.");
+        });
     }
 
     @EventHandler public void onJoin(PlayerJoinEvent e) {
