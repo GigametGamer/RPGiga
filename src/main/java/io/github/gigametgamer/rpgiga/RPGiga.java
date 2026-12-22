@@ -26,6 +26,7 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
     private final Map<UUID, BossBar> bossBars = new HashMap<>();
     private NamespacedKey bossKey;
     private NamespacedKey relicKey;
+    private NamespacedKey eggKey;
     private final Map<String, Location> bossLocations = new HashMap<>();
 
     private enum ClassType {
@@ -50,7 +51,7 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
 
     private enum BossType {
         DRAGAO("dragao","Dragão Ancião", EntityType.BLAZE, Material.DRAGON_BREATH, "Coração Dracônico", ClassType.MAGO),
-        CICLOPE("ciclope","Ciclope", EntityType.GIANT, Material.ENDER_EYE, "Olho do Ciclope", ClassType.CAVALEIRO),
+        CICLOPE("ciclope","Ciclope", EntityType.RAVAGER, Material.ENDER_EYE, "Olho do Ciclope", ClassType.CAVALEIRO),
         PIRATA("pirata","Capitão Pirata", EntityType.PILLAGER, Material.TRIPWIRE_HOOK, "Gancho do Capitão", ClassType.ASSASSINO),
         DEMONIO("demonio","Demônio Mental", EntityType.VINDICATOR, Material.GHAST_TEAR, "Chifre do Demônio", ClassType.BARDO),
         FEITICEIRO("feiticeiro","Feiticeiro Antigo", EntityType.EVOKER, Material.AMETHYST_SHARD, "Runa Ancestral", ClassType.CURANDEIRO);
@@ -76,6 +77,8 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
     @Override public void onEnable() {
         bossKey=new NamespacedKey(this,"boss_id");
         relicKey=new NamespacedKey(this,"relic_id");
+        eggKey=new NamespacedKey(this,"boss_egg");
+        registerBossEggRecipes();
         loadData();
         Objects.requireNonNull(getCommand("rpg")).setExecutor(this);
         Objects.requireNonNull(getCommand("rpg")).setTabCompleter(this);
@@ -145,6 +148,72 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
             default -> openMenu(p);
         }
         return true;
+    }
+
+    private void registerBossEggRecipes() {
+        addBossEggRecipe(BossType.DRAGAO, new String[]{" B ","DND"," G "}, Map.of('B',Material.BLAZE_POWDER,'D',Material.DRAGON_BREATH,'N',Material.NETHER_STAR,'G',Material.GHAST_TEAR));
+        addBossEggRecipe(BossType.CICLOPE, new String[]{" I ","EOD"," I "}, Map.of('I',Material.IRON_BLOCK,'E',Material.ENDER_EYE,'O',Material.OBSIDIAN,'D',Material.DIAMOND));
+        addBossEggRecipe(BossType.PIRATA, new String[]{" G ","CTC"," G "}, Map.of('G',Material.GOLD_INGOT,'C',Material.CROSSBOW,'T',Material.TRIPWIRE_HOOK));
+        addBossEggRecipe(BossType.DEMONIO, new String[]{" S ","GNG"," S "}, Map.of('S',Material.SOUL_SAND,'G',Material.GHAST_TEAR,'N',Material.NETHERITE_SCRAP));
+        addBossEggRecipe(BossType.FEITICEIRO, new String[]{" A ","ELE"," T "}, Map.of('A',Material.AMETHYST_SHARD,'E',Material.ENCHANTED_BOOK,'L',Material.LAPIS_LAZULI,'T',Material.TOTEM_OF_UNDYING));
+    }
+
+    private void addBossEggRecipe(BossType boss, String[] shape, Map<Character,Material> ingredients) {
+        NamespacedKey key=new NamespacedKey(this,"ovo_"+boss.id);
+        Bukkit.removeRecipe(key);
+        ShapedRecipe recipe=new ShapedRecipe(key,createBossEgg(boss));
+        recipe.shape(shape);
+        for(var entry:ingredients.entrySet()) recipe.setIngredient(entry.getKey(),entry.getValue());
+        Bukkit.addRecipe(recipe);
+    }
+
+    private Material bossEggMaterial(BossType boss) {
+        return switch(boss) {
+            case DRAGAO -> Material.BLAZE_SPAWN_EGG;
+            case CICLOPE -> Material.RAVAGER_SPAWN_EGG;
+            case PIRATA -> Material.PILLAGER_SPAWN_EGG;
+            case DEMONIO -> Material.VINDICATOR_SPAWN_EGG;
+            case FEITICEIRO -> Material.EVOKER_SPAWN_EGG;
+        };
+    }
+
+    private ItemStack createBossEgg(BossType boss) {
+        ItemStack egg=new ItemStack(bossEggMaterial(boss));
+        ItemMeta meta=egg.getItemMeta();
+        meta.setDisplayName("§d§l✦ Ovo: "+boss.title+" ✦");
+        meta.setLore(List.of("§8━━━━━━━━━━━━━━━━━━","§7Um selo arcano que aprisiona", "§7a essência de um chefe lendário."," ","§eClique com o botão direito", "§epara invocar este chefe.","§cAtenção: o ovo será consumido!","§8━━━━━━━━━━━━━━━━━━"));
+        meta.getPersistentDataContainer().set(eggKey,PersistentDataType.STRING,boss.id);
+        meta.addEnchant(Enchantment.UNBREAKING,1,true);
+        meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+        egg.setItemMeta(meta);
+        return egg;
+    }
+
+    @EventHandler public void onBossEggUse(PlayerInteractEvent e) {
+        if(e.getHand()!=EquipmentSlot.HAND) return;
+        if(e.getAction()!=Action.RIGHT_CLICK_AIR && e.getAction()!=Action.RIGHT_CLICK_BLOCK) return;
+        ItemStack held=e.getItem();
+        if(held==null || !held.hasItemMeta()) return;
+        String id=held.getItemMeta().getPersistentDataContainer().get(eggKey,PersistentDataType.STRING);
+        if(id==null) return;
+        BossType boss=BossType.parse(id);
+        if(boss==null) return;
+        e.setCancelled(true);
+        Player p=e.getPlayer();
+        try {
+            Location spawn=playerBossSpawn(p);
+            spawnBoss(spawn,boss);
+            if(p.getGameMode()!=GameMode.CREATIVE) {
+                held.setAmount(held.getAmount()-1);
+                p.getInventory().setItemInMainHand(held.getAmount()>0?held:null);
+            }
+            p.sendMessage("§d§lRPGiga §7» §fVocê despertou §d§l"+boss.title+"§f!");
+            p.playSound(p.getLocation(),Sound.ENTITY_ENDER_DRAGON_GROWL,0.8f,1.2f);
+        } catch(Throwable ex) {
+            p.sendMessage("§cNão foi possível invocar o chefe: "+ex.getClass().getSimpleName());
+            getLogger().severe("Falha ao usar ovo "+boss.id+": "+ex.getMessage());
+            ex.printStackTrace();
+        }
     }
 
     private void bossCommand(Player p,String[] args) {
@@ -373,6 +442,33 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         p.sendMessage("§cVoce precisa da reliquia: §e"+needed.relicName);
     }
 
+    private void bossSpecialAttack(LivingEntity boss,Player target,BossType type) {
+        Location center=boss.getLocation();
+        switch(type) {
+            case DRAGAO -> {
+                center.getWorld().spawnParticle(Particle.FLAME,center.clone().add(0,1,0),55,1.2,0.8,1.2,0.04);
+                for(Entity entity:boss.getNearbyEntities(4,3,4)) if(entity instanceof Player victim){victim.damage(5,boss);victim.setFireTicks(50);}
+            }
+            case CICLOPE -> {
+                center.getWorld().spawnParticle(Particle.EXPLOSION,center,2,1,0.2,1,0);
+                for(Entity entity:boss.getNearbyEntities(5,3,5)) if(entity instanceof Player victim){victim.damage(7,boss);victim.setVelocity(victim.getLocation().toVector().subtract(center.toVector()).normalize().multiply(1.35).setY(0.65));}
+            }
+            case PIRATA -> {
+                center.getWorld().spawnParticle(Particle.CRIT,center.clone().add(0,1,0),35,0.7,0.7,0.7,0.2);
+                if(boss instanceof Mob mob) mob.setTarget(target);
+            }
+            case DEMONIO -> {
+                center.getWorld().spawnParticle(Particle.SOUL,center.clone().add(0,1,0),45,1,1,1,0.05);
+                for(Entity entity:boss.getNearbyEntities(6,4,6)) if(entity instanceof Player victim) victim.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS,70,0));
+            }
+            case FEITICEIRO -> {
+                center.getWorld().spawnParticle(Particle.ENCHANT,center.clone().add(0,1,0),70,1.5,1,1.5,0.8);
+                for(Entity entity:boss.getNearbyEntities(6,4,6)) if(entity instanceof Player victim) victim.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,60,1));
+                center.getWorld().strikeLightningEffect(target.getLocation());
+            }
+        }
+    }
+
     private Location playerBossSpawn(Player p){
         Location eye=p.getLocation().clone();
         org.bukkit.util.Vector direction=eye.getDirection().setY(0);
@@ -415,7 +511,7 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
             throw new IllegalStateException("A entidade "+b.entity+" não é uma criatura viva.");
         }
         mob.setCustomName("§c§l☠ "+b.title+" ☠"); mob.setCustomNameVisible(true);
-        double hp=switch(b){case DRAGAO->260;case CICLOPE->320;case PIRATA->220;case DEMONIO->240;case FEITICEIRO->210;};
+        double hp=switch(b){case DRAGAO->260;case CICLOPE->360;case PIRATA->220;case DEMONIO->240;case FEITICEIRO->210;};
         var maxHealth=mob.getAttribute(Attribute.MAX_HEALTH);
         if(maxHealth!=null) maxHealth.setBaseValue(hp);
         mob.setHealth(Math.min(hp,mob.getMaxHealth()));
@@ -423,7 +519,15 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         mob.setRemoveWhenFarAway(false);
         mob.setGlowing(true);
         mob.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, Integer.MAX_VALUE, 0, true, false));
-        if(mob instanceof Mob creature) creature.setAI(true);
+        if(mob instanceof Mob creature) {
+            creature.setAI(true);
+            var speed=creature.getAttribute(Attribute.MOVEMENT_SPEED);
+            if(speed!=null) speed.setBaseValue(switch(b){case CICLOPE->0.32;case DEMONIO->0.34;case PIRATA->0.30;default->speed.getBaseValue();});
+            var attack=creature.getAttribute(Attribute.ATTACK_DAMAGE);
+            if(attack!=null) attack.setBaseValue(switch(b){case CICLOPE->18;case DEMONIO->14;case PIRATA->9;case FEITICEIRO->8;default->attack.getBaseValue();});
+        }
+        if(mob instanceof Pillager pirate) pirate.getEquipment().setItemInMainHand(new ItemStack(Material.CROSSBOW));
+        if(mob instanceof Vindicator demon) demon.getEquipment().setItemInMainHand(new ItemStack(Material.NETHERITE_AXE));
         mob.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME,spawn.clone().add(0,1,0),35,0.8,1,0.8,0.03);
         mob.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING,spawn.clone().add(0,1,0),20,0.6,0.8,0.6,0.05);
         BossBar bar=Bukkit.createBossBar("§c"+b.title,BarColor.PURPLE,BarStyle.SEGMENTED_10);
@@ -432,6 +536,9 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
             @Override public void run() {
                 if(!mob.isValid() || mob.isDead()){bar.removeAll();bossBars.remove(mob.getUniqueId());cancel();return;}
                 bar.setProgress(Math.max(0,Math.min(1,mob.getHealth()/mob.getMaxHealth())));
+                Player target=mob.getWorld().getPlayers().stream().filter(pl->pl.getLocation().distanceSquared(mob.getLocation())<24*24).min(Comparator.comparingDouble(pl->pl.getLocation().distanceSquared(mob.getLocation()))).orElse(null);
+                if(mob instanceof Mob creature && target!=null) creature.setTarget(target);
+                if(target!=null && mob.getTicksLived()%100==0) bossSpecialAttack(mob,target,b);
                 for(Player p:mob.getWorld().getPlayers()) {
                     if(p.getLocation().distanceSquared(mob.getLocation())<50*50) bar.addPlayer(p);
                     else bar.removePlayer(p);
