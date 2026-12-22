@@ -174,9 +174,9 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         Inventory inv=Bukkit.createInventory(null,45,MAIN_MENU_TITLE);
         fillFrame(inv, Material.PURPLE_STAINED_GLASS_PANE);
         inv.setItem(13,glowItem(Material.NETHER_STAR,"§d§lRPGiga",List.of("§7Sua jornada está em andamento.","§7Classe: §f"+d.type.display,"§7Nível: §f"+d.level)));
-        inv.setItem(20,item(Material.PLAYER_HEAD,"§b§lMeu personagem",List.of("§7Veja seus atributos, nível e mana.","§eClique para abrir.")));
+        inv.setItem(20,item(Material.PLAYER_HEAD,"§b§lMeu status",List.of("§7Veja seus atributos, nível e mana.","§eClique para abrir.")));
         inv.setItem(22,item(Material.BLAZE_POWDER,"§c§lHabilidade",List.of("§7"+d.type.skill,"§7Custo: §b"+(d.evolved?20:30)+" de mana","§eClique para usar.")));
-        inv.setItem(24,item(Material.NETHER_STAR,"§d§lEvolução",List.of("§7Derrote o chefe da sua classe.","§7e use a relíquia para evoluir.","§eClique para verificar.")));
+        inv.setItem(24,item(Material.NETHER_STAR,"§d§lEvoluir classe",List.of("§7Derrote o chefe da sua classe.","§7e use a relíquia para evoluir.","§eClique para verificar.")));
         inv.setItem(31,item(Material.BOOK,"§e§lSua classe",List.of("§f"+d.type.display,"§7Sua escolha é permanente.")));
         p.openInventory(inv);
     }
