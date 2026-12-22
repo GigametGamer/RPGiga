@@ -9,6 +9,7 @@ import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.*;
@@ -134,9 +135,9 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
             }
             sender.sendMessage("Use este comando dentro do jogo."); return true;
         }
-        if(args.length==0){openMenu(p);return true;}
+        if(args.length==0){if(getData(p).type==null) openClassMenu(p); else openMenu(p);return true;}
         switch(args[0].toLowerCase(Locale.ROOT)) {
-            case "classe" -> openClassMenu(p);
+            case "classe" -> { if(getData(p).type!=null) p.sendMessage("§cSua classe já foi escolhida e não pode ser trocada."); else openClassMenu(p); }
             case "status" -> showStatus(p);
             case "habilidade" -> useSkill(p);
             case "evoluir" -> evolve(p);
@@ -154,7 +155,7 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
             if(!p.hasPermission("rpgiga.admin")){p.sendMessage("§cSem permissao.");return;}
             if(args.length<3){p.sendMessage("§cUse /rpg boss summon <id>");return;}
             BossType b=BossType.parse(args[2]); if(b==null){p.sendMessage("§cChefe invalido.");return;}
-            spawnBoss(p.getLocation(),b);
+            spawnBoss(playerBossSpawn(p),b);
         } else if(args[1].equalsIgnoreCase("compass")) {
             if(args.length<3){p.sendMessage("§cUse /rpg boss compass <id>");return;}
             BossType b=BossType.parse(args[2]); Location loc=b==null?null:bossLocations.get(b.id);
@@ -165,22 +166,54 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         }
     }
 
+    private static final String CLASS_MENU_TITLE="§8✦ §5ESCOLHA SUA CLASSE §8✦";
+    private static final String MAIN_MENU_TITLE="§8✦ §5RPGIGA §8✦";
     private void openMenu(Player p) {
-        Inventory inv=Bukkit.createInventory(null,27,"§8RPGiga");
-        inv.setItem(11,item(Material.WRITABLE_BOOK,"§aEscolher classe",List.of("§7Escolha seu caminho.")));
-        inv.setItem(13,item(Material.PLAYER_HEAD,"§eMeu status",List.of("§7Veja seus atributos e nivel.")));
-        inv.setItem(15,item(Material.BLAZE_POWDER,"§cHabilidade",List.of("§7Ative sua habilidade de classe.")));
-        inv.setItem(22,item(Material.NETHER_STAR,"§dEvoluir classe",List.of("§7Use a reliquia do seu chefe.")));
+        PlayerData d=getData(p);
+        if(d.type==null){openClassMenu(p);return;}
+        Inventory inv=Bukkit.createInventory(null,45,MAIN_MENU_TITLE);
+        fillFrame(inv, Material.PURPLE_STAINED_GLASS_PANE);
+        inv.setItem(13,glowItem(Material.NETHER_STAR,"§d§lRPGiga",List.of("§7Sua jornada está em andamento.","§7Classe: §f"+d.type.display,"§7Nível: §f"+d.level)));
+        inv.setItem(20,item(Material.PLAYER_HEAD,"§b§lMeu personagem",List.of("§7Veja seus atributos, nível e mana.","§eClique para abrir.")));
+        inv.setItem(22,item(Material.BLAZE_POWDER,"§c§lHabilidade",List.of("§7"+d.type.skill,"§7Custo: §b"+(d.evolved?20:30)+" de mana","§eClique para usar.")));
+        inv.setItem(24,item(Material.NETHER_STAR,"§d§lEvolução",List.of("§7Derrote o chefe da sua classe.","§7e use a relíquia para evoluir.","§eClique para verificar.")));
+        inv.setItem(31,item(Material.BOOK,"§e§lSua classe",List.of("§f"+d.type.display,"§7Sua escolha é permanente.")));
         p.openInventory(inv);
     }
     private void openClassMenu(Player p) {
-        Inventory inv=Bukkit.createInventory(null,27,"§8Escolha sua classe");
-        int slot=10;
-        for(ClassType c:ClassType.values()) {
-            inv.setItem(slot,item(c.icon,"§e"+c.display,List.of("§7Habilidade: §f"+c.skill,"§7"+c.description,"§aClique para escolher")));
-            slot++; if(slot==15) slot=19;
+        PlayerData d=getData(p);
+        if(d.type!=null){p.sendMessage("§cSua classe já está definida: §e"+d.type.display+"§c. A escolha é permanente.");return;}
+        Inventory inv=Bukkit.createInventory(null,54,CLASS_MENU_TITLE);
+        fillFrame(inv,Material.BLACK_STAINED_GLASS_PANE);
+        inv.setItem(4,glowItem(Material.NETHER_STAR,"§d§lESCOLHA SEU DESTINO",List.of("§7Esta decisão define seu estilo de jogo.","§cAtenção: não será possível trocar depois!")));
+        int[] slots={20,22,24,30,32};
+        int i=0;
+        for(ClassType c:ClassType.values()){
+            List<String> lore=new ArrayList<>();
+            lore.add("§8━━━━━━━━━━━━━━━━");
+            lore.add("§7Habilidade: §f"+c.skill);
+            lore.add("§7"+c.description);
+            lore.add(" ");
+            lore.add("§eClique para escolher esta classe");
+            inv.setItem(slots[i++],glowItem(c.icon,"§6§l"+c.display,lore));
         }
+        inv.setItem(49,item(Material.BARRIER,"§cEscolha permanente",List.of("§7Pense bem antes de selecionar.","§7Você não poderá trocar de classe.")));
         p.openInventory(inv);
+    }
+    private void fillFrame(Inventory inv,Material material){
+        ItemStack pane=item(material," ",List.of());
+        for(int slot=0;slot<inv.getSize();slot++){
+            int row=slot/9,col=slot%9;
+            if(row==0||row==inv.getSize()/9-1||col==0||col==8) inv.setItem(slot,pane);
+        }
+    }
+    private ItemStack glowItem(Material mat,String name,List<String> lore){
+        ItemStack stack=item(mat,name,lore);
+        ItemMeta meta=stack.getItemMeta();
+        meta.addEnchant(Enchantment.UNBREAKING,1,true);
+        meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
+        stack.setItemMeta(meta);
+        return stack;
     }
     private ItemStack item(Material mat,String name,List<String> lore) {
         ItemStack stack=new ItemStack(mat); ItemMeta meta=stack.getItemMeta();
@@ -190,13 +223,13 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         if(!(e.getWhoClicked() instanceof Player p)) return;
         String title=e.getView().getTitle();
-        if(!title.equals("§8RPGiga") && !title.equals("§8Escolha sua classe")) return;
+        if(!title.equals(MAIN_MENU_TITLE) && !title.equals(CLASS_MENU_TITLE)) return;
         e.setCancelled(true);
         if(e.getCurrentItem()==null || !e.getCurrentItem().hasItemMeta()) return;
         String name=ChatColor.stripColor(e.getCurrentItem().getItemMeta().getDisplayName());
-        if(title.equals("§8RPGiga")) {
+        if(title.equals(MAIN_MENU_TITLE)) {
             switch(name) {
-                case "Escolher classe" -> openClassMenu(p);
+                case "Sua classe" -> p.sendMessage("§eSua classe é permanente: §f"+getData(p).type.display);
                 case "Meu status" -> showStatus(p);
                 case "Habilidade" -> {p.closeInventory();useSkill(p);}
                 case "Evoluir classe" -> {p.closeInventory();evolve(p);}
@@ -204,9 +237,12 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         } else {
             ClassType chosen=ClassType.parse(name);
             if(chosen!=null) {
-                PlayerData d=getData(p); d.type=chosen; d.level=1; d.xp=0; d.evolved=false; d.mana=100;
-                p.closeInventory(); p.sendMessage("§aSua classe agora é §e"+chosen.display+"§a!");
-                applyPassive(p,d); saveData();
+                PlayerData d=getData(p);
+                if(d.type!=null){p.closeInventory();p.sendMessage("§cSua classe já foi definida e não pode ser trocada.");return;}
+                d.type=chosen; d.level=1; d.xp=0; d.evolved=false; d.mana=100;
+                p.closeInventory();
+                p.sendMessage("§6§lRPGiga §aVocê escolheu §e§l"+chosen.display+"§a! Sua jornada começou.");
+                applyPassive(p,d); saveData(); openMenu(p);
             }
         }
     }
@@ -329,13 +365,38 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         p.sendMessage("§cVoce precisa da reliquia: §e"+needed.relicName);
     }
 
+    private Location playerBossSpawn(Player p){
+        Location base=p.getLocation().clone().add(p.getLocation().getDirection().normalize().multiply(4));
+        World world=base.getWorld();
+        if(world==null)return p.getLocation().clone();
+        int x=base.getBlockX(),z=base.getBlockZ();
+        Location ground=world.getHighestBlockAt(x,z).getLocation().add(0.5,1,0.5);
+        if(ground.getY()<base.getY()-3 || ground.getY()>base.getY()+8) ground=base;
+        ground.setYaw(p.getLocation().getYaw()+180);
+        return ground;
+    }
     private void spawnBoss(Location at,BossType b) {
-        LivingEntity mob=(LivingEntity)at.getWorld().spawnEntity(at,b.entity);
-        mob.setCustomName("§c§l"+b.title); mob.setCustomNameVisible(true);
+        if(at==null || at.getWorld()==null) throw new IllegalStateException("Local de invocação inválido.");
+        World world=at.getWorld();
+        Location spawn=at.clone();
+        world.getChunkAt(spawn).load();
+        Entity spawned=world.spawnEntity(spawn,b.entity,CreatureSpawnEvent.SpawnReason.CUSTOM);
+        if(!(spawned instanceof LivingEntity mob)){
+            spawned.remove();
+            throw new IllegalStateException("O tipo de entidade deste chefe não é uma criatura viva.");
+        }
+        mob.setCustomName("§c§l☠ "+b.title+" ☠"); mob.setCustomNameVisible(true);
         double hp=switch(b){case DRAGAO->260;case CICLOPE->320;case PIRATA->220;case DEMONIO->240;case FEITICEIRO->210;};
-        mob.setMaxHealth(hp); mob.setHealth(hp);
+        var maxHealth=mob.getAttribute(Attribute.MAX_HEALTH);
+        if(maxHealth!=null) maxHealth.setBaseValue(hp);
+        mob.setHealth(Math.min(hp,mob.getMaxHealth()));
         mob.getPersistentDataContainer().set(bossKey,PersistentDataType.STRING,b.id);
         mob.setRemoveWhenFarAway(false);
+        mob.setGlowing(true);
+        mob.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, Integer.MAX_VALUE, 0, true, false));
+        if(mob instanceof Mob creature) creature.setAI(true);
+        mob.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME,spawn.clone().add(0,1,0),35,0.8,1,0.8,0.03);
+        mob.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING,spawn.clone().add(0,1,0),20,0.6,0.8,0.6,0.05);
         BossBar bar=Bukkit.createBossBar("§c"+b.title,BarColor.PURPLE,BarStyle.SEGMENTED_10);
         bar.setVisible(true); bossBars.put(mob.getUniqueId(),bar);
         new BukkitRunnable() {
@@ -348,11 +409,30 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
                 }
             }
         }.runTaskTimer(this,0L,10L);
-        bossLocations.put(b.id,at.clone());
-        Bukkit.broadcastMessage("§6§lRPGiga §e"+b.title+" apareceu em §f"+at.getBlockX()+", "+at.getBlockY()+", "+at.getBlockZ()+"§e!");
+        bossLocations.put(b.id,spawn.clone());
+        for(Player nearby:world.getPlayers()) if(nearby.getLocation().distanceSquared(spawn)<50*50) bar.addPlayer(nearby);
+        Bukkit.broadcastMessage("§6§lRPGiga §c☠ "+b.title+" §efoi invocado em §f"+world.getName()+" "+spawn.getBlockX()+", "+spawn.getBlockY()+", "+spawn.getBlockZ()+"§e!");
     }
 
-    @EventHandler public void onJoin(PlayerJoinEvent e) {applyPassive(e.getPlayer(),getData(e.getPlayer()));}
+    @EventHandler public void onJoin(PlayerJoinEvent e) {
+        Player p=e.getPlayer();
+        PlayerData d=getData(p);
+        if(d.type==null){
+            Bukkit.getScheduler().runTask(this,()->{
+                if(p.isOnline() && getData(p).type==null){
+                    p.sendMessage("§6§lRPGiga §eAntes de começar, escolha sua classe. Essa decisão é permanente!");
+                    openClassMenu(p);
+                }
+            });
+        } else applyPassive(p,d);
+    }
+    @EventHandler public void onClassMenuClose(InventoryCloseEvent e){
+        if(!(e.getPlayer() instanceof Player p)) return;
+        if(!e.getView().getTitle().equals(CLASS_MENU_TITLE) || getData(p).type!=null) return;
+        Bukkit.getScheduler().runTask(this,()->{
+            if(p.isOnline() && getData(p).type==null) openClassMenu(p);
+        });
+    }
     @EventHandler public void onQuit(PlayerQuitEvent e) {saveData();}
 
     @Override public List<String> onTabComplete(CommandSender sender,Command command,String alias,String[] args) {
