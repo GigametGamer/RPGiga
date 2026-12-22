@@ -246,6 +246,7 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
 
     private static final String CLASS_MENU_TITLE="§8✦ §5ESCOLHA SUA CLASSE §8✦";
     private static final String MAIN_MENU_TITLE="§8✦ §5RPGIGA §8✦";
+    private static final String BOSS_MENU_TITLE="§8✦ §4BESTIÁRIO RPGIGA §8✦";
     private void openMenu(Player p) {
         PlayerData d=getData(p);
         if(d.type==null){openClassMenu(p);return;}
@@ -256,8 +257,23 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         inv.setItem(22,item(Material.BLAZE_POWDER,"§c§lHabilidade",List.of("§7"+d.type.skill,"§7Custo: §b"+(d.evolved?20:30)+" de mana","§eClique para usar.")));
         inv.setItem(24,item(Material.NETHER_STAR,"§d§lEvoluir classe",List.of("§7Derrote o chefe da sua classe.","§7e use a relíquia para evoluir.","§eClique para verificar.")));
         inv.setItem(31,item(Material.BOOK,"§e§lSua classe",List.of("§f"+d.type.display,"§7Sua escolha é permanente.")));
+        inv.setItem(40,glowItem(Material.DRAGON_HEAD,"§4§lBestiário",List.of("§7Conheça os cinco chefes lendários.","§7Veja suas relíquias e classes vinculadas.","§eClique para abrir.")));
         p.openInventory(inv);
     }
+    private void openBossMenu(Player p) {
+        Inventory inv=Bukkit.createInventory(null,27,BOSS_MENU_TITLE);
+        fillFrame(inv,Material.BLACK_STAINED_GLASS_PANE);
+        Material[] icons={Material.BLAZE_SPAWN_EGG,Material.RAVAGER_SPAWN_EGG,Material.PILLAGER_SPAWN_EGG,Material.VINDICATOR_SPAWN_EGG,Material.EVOKER_SPAWN_EGG};
+        int[] slots={10,12,14,16,22};
+        int i=0;
+        for(BossType b:BossType.values()) {
+            inv.setItem(slots[i],glowItem(icons[i],"§c§l"+b.title,List.of("§8━━━━━━━━━━━━━━━━━━","§7Relíquia: §d"+b.relicName,"§7Classe vinculada: §f"+b.target.display,"§eRastreador: /rpg boss compass "+b.id)));
+            i++;
+        }
+        inv.setItem(4,item(Material.NETHER_STAR,"§d§lBestiário RPGiga",List.of("§7Cinco criaturas lendárias.","§7Cada uma guarda uma relíquia única.")));
+        p.openInventory(inv);
+    }
+
     private void openClassMenu(Player p) {
         PlayerData d=getData(p);
         if(d.type!=null){p.sendMessage("§cSua classe já está definida: §e"+d.type.display+"§c. A escolha é permanente.");return;}
@@ -301,16 +317,18 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
     @EventHandler public void onMenuClick(InventoryClickEvent e) {
         if(!(e.getWhoClicked() instanceof Player p)) return;
         String title=e.getView().getTitle();
-        if(!title.equals(MAIN_MENU_TITLE) && !title.equals(CLASS_MENU_TITLE)) return;
+        if(!title.equals(MAIN_MENU_TITLE) && !title.equals(CLASS_MENU_TITLE) && !title.equals(BOSS_MENU_TITLE)) return;
         e.setCancelled(true);
         if(e.getCurrentItem()==null || !e.getCurrentItem().hasItemMeta()) return;
         String name=ChatColor.stripColor(e.getCurrentItem().getItemMeta().getDisplayName());
+        if(title.equals(BOSS_MENU_TITLE)) { p.closeInventory(); p.sendMessage("§6§lRPGiga §7» §fUse /rpg boss list para consultar os chefes e /rpg boss compass <id> para rastrear um chefe ativo."); return; }
         if(title.equals(MAIN_MENU_TITLE)) {
             switch(name) {
                 case "Sua classe" -> p.sendMessage("§eSua classe é permanente: §f"+getData(p).type.display);
                 case "Meu status" -> showStatus(p);
                 case "Habilidade" -> {p.closeInventory();useSkill(p);}
                 case "Evoluir classe" -> {p.closeInventory();evolve(p);}
+                case "Bestiário" -> openBossMenu(p);
             }
         } else {
             ClassType chosen=ClassType.parse(name);
@@ -497,11 +515,53 @@ public final class RPGiga extends JavaPlugin implements Listener, CommandExecuto
         for(Player viewer:world.getPlayers()) if(viewer.getLocation().distanceSquared(loc)<48*48) viewer.sendMessage(message);
     }
 
+    private void buildBossArena(Location center,BossType boss) {
+        World world=center.getWorld();
+        if(world==null) return;
+        Material accent=switch(boss) {
+            case DRAGAO -> Material.MAGMA_BLOCK;
+            case CICLOPE -> Material.POLISHED_DEEPSLATE;
+            case PIRATA -> Material.DARK_OAK_PLANKS;
+            case DEMONIO -> Material.SOUL_SAND;
+            case FEITICEIRO -> Material.PURPUR_BLOCK;
+        };
+        Material trim=switch(boss) {
+            case DRAGAO -> Material.BLACKSTONE;
+            case CICLOPE -> Material.IRON_BLOCK;
+            case PIRATA -> Material.CUT_COPPER;
+            case DEMONIO -> Material.CRYING_OBSIDIAN;
+            case FEITICEIRO -> Material.AMETHYST_BLOCK;
+        };
+        int radius=8;
+        // Non-destructive decorations: only empty blocks are filled.
+        for(int angle=0;angle<360;angle+=10) {
+            double radians=Math.toRadians(angle);
+            int x=center.getBlockX()+(int)Math.round(Math.cos(radians)*radius);
+            int z=center.getBlockZ()+(int)Math.round(Math.sin(radians)*radius);
+            for(int y=0;y<2;y++) {
+                Location block=new Location(world,x,center.getBlockY()+y,z);
+                if(block.getBlock().getType().isAir()) block.getBlock().setType(y==0?accent:trim,false);
+            }
+        }
+        int[][] corners={{-6,-6},{-6,6},{6,-6},{6,6}};
+        for(int[] corner:corners) {
+            int x=center.getBlockX()+corner[0], z=center.getBlockZ()+corner[1];
+            for(int y=0;y<4;y++) {
+                Location block=new Location(world,x,center.getBlockY()+y,z);
+                if(block.getBlock().getType().isAir()) block.getBlock().setType(y==3?trim:accent,false);
+            }
+            world.spawnParticle(Particle.END_ROD,new Location(world,x+0.5,center.getY()+4.2,z+0.5),12,0.25,0.3,0.25,0.01);
+        }
+        world.spawnParticle(Particle.PORTAL,center.clone().add(0,1,0),90,3.5,0.8,3.5,0.08);
+        world.playSound(center,Sound.BLOCK_BEACON_ACTIVATE,0.8f,0.7f);
+    }
+
     private void spawnBoss(Location at,BossType b) {
         if(at==null || at.getWorld()==null) throw new IllegalStateException("Local de invocação inválido.");
         World world=at.getWorld();
         Location spawn=at.clone();
         world.getChunkAt(spawn).load();
+        buildBossArena(spawn,b);
         Entity spawned=world.spawnEntity(spawn,b.entity);
         if(spawned==null || !spawned.isValid()){
             if(spawned!=null) spawned.remove();
