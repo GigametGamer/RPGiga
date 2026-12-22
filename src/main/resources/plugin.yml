@@ -1,7 +1,7 @@
 name: RPGiga
 version: '1.0.0'
 main: io.github.gigametgamer.rpgiga.RPGiga
-api-version: '26.4'
+api-version: '26.3'
 author: GigametGamer
 description: RPG de classes, habilidades, chefes e evolucao para Paper.
 commands:
