@@ -3,6 +3,7 @@ package io.github.gigametgamer.rpgiga;
 import org.bukkit.*;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.boss.*;
+import org.bukkit.block.BlockState;
 import org.bukkit.command.*;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.*;
